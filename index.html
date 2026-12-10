@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bank or Selection?</title>
+<meta name="description" content="A controlled ablation of GigaGAN's sample-adaptive kernel selection in a class-conditional StyleGAN2 on CIFAR.">
+<link rel="stylesheet" href="style.css">
+<script>
+  try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+
+<nav class="dots" aria-label="Sections">
+  <a href="#top" data-label="Top"></a>
+  <a href="#mechanism" data-label="Mechanism"></a>
+  <a href="#compare" data-label="Compare"></a>
+  <a href="#learn" data-label="Training"></a>
+  <a href="#numbers" data-label="Numbers"></a>
+  <a href="#selector" data-label="Selector"></a>
+  <a href="#datasets" data-label="Datasets"></a>
+</nav>
+<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"></button>
+
+<header id="top" class="hero">
+  <canvas id="hero-canvas" aria-label="Samples from the adaptive model, morphing between latents" role="img"></canvas>
+  <h1>Bank or Selection?</h1>
+  <p class="lede">GigaGAN mixes a bank of convolution kernels per sample. We isolated that mechanism in a
+    small class-conditional StyleGAN2 on CIFAR, against a widened model and a random-mixing control.</p>
+  <p class="takeaway">The bank improves image quality whether its mixing is learned or random.
+    <span>Learned selection buys class fidelity.</span></p>
+  <div class="legend-row" id="config-legend"></div>
+</header>
+
+<main>
+  <section id="mechanism">
+    <h2>The mechanism</h2>
+    <p>Each convolution holds four kernels. A small layer reads the style vector and decides how much of each to use.</p>
+    <div class="mech">
+      <div class="mech-controls">
+        <div class="seg" role="group" aria-label="Mixing weights">
+          <button type="button" data-mode="learned" aria-pressed="true">Learned</button>
+          <button type="button" data-mode="random" aria-pressed="false">Random</button>
+        </div>
+        <span class="mech-class" id="mech-class"></span>
+      </div>
+      <div class="mech-flow">
+        <div class="bank" id="bank"></div>
+        <div class="mech-arrow" aria-hidden="true">→</div>
+        <figure class="mixed"><canvas id="mixed-kernel" width="30" height="30"></canvas><figcaption>mixed kernel</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <h2>Compare</h2>
+    <p>Same latent and class in each column. No truncation, as evaluated.</p>
+    <div class="toolbar">
+      <div class="picker">
+        <input id="class-input" type="search" list="class-list" placeholder="Class" autocomplete="off" aria-label="Class">
+        <datalist id="class-list"></datalist>
+      </div>
+      <div class="chips" id="class-chips"></div>
+      <div class="toggles">
+        <button type="button" class="icon-btn" id="shuffle" title="Other latents" aria-label="Show other latents">⟳</button>
+        <label class="check"><input type="checkbox" id="show-real" checked> real</label>
+        <label class="check"><input type="checkbox" id="show-diverged"> diverged C</label>
+      </div>
+    </div>
+    <div class="grid" id="compare-grid"></div>
+  </section>
+
+  <section id="learn">
+    <h2>Watch it learn</h2>
+    <p>The same samples across training. C's diverged run drifts after 403 kimg.</p>
+    <div class="learn">
+      <div class="grid grid-small" id="learn-grid"></div>
+      <div class="learn-side">
+        <div class="slider-row">
+          <button type="button" class="icon-btn" id="play" aria-label="Play">▶</button>
+          <input type="range" id="snap" min="0" max="4" step="1" value="4" aria-label="Training progress">
+          <output id="snap-label"></output>
+        </div>
+        <div class="chart" id="learn-chart"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="numbers">
+    <h2>Numbers</h2>
+    <p>CIFAR-100, three seeds each. Lines join configs trained with the same seed.</p>
+    <div class="seg" role="group" aria-label="Metric" id="metric-seg">
+      <button type="button" data-metric="fid_train" aria-pressed="true">FID</button>
+      <button type="button" data-metric="cls_acc" aria-pressed="false">Class accuracy</button>
+    </div>
+    <div class="chart chart-wide" id="seed-chart"></div>
+    <h3>Over training</h3>
+    <div class="chart chart-wide" id="curve-chart"></div>
+    <details class="table-wrap">
+      <summary>Table</summary>
+      <div class="scroll"><table id="results-table"></table></div>
+    </details>
+  </section>
+
+  <section id="selector">
+    <h2>Inside the selector</h2>
+    <p>Average mixing weights for the selected class, per layer from coarse to fine.</p>
+    <div class="heat-pair" id="heat-pair"></div>
+    <h3>Where selection depends on class</h3>
+    <div class="chart chart-wide" id="eta-chart"></div>
+  </section>
+
+  <section id="datasets">
+    <h2>Other datasets</h2>
+    <div class="seg" role="group" aria-label="Dataset" id="dataset-seg">
+      <button type="button" data-set="c100c" aria-pressed="true">CIFAR-100 superclasses</button>
+      <button type="button" data-set="c10" aria-pressed="false">CIFAR-10</button>
+    </div>
+    <div class="chips" id="other-chips"></div>
+    <div class="grid" id="other-grid"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Class-conditional StyleGAN2, 128 channels, 1,000 kimg per run, CIFAR-10 and CIFAR-100.
+    Mechanism from Kang et al., <a href="https://arxiv.org/abs/2303.05511">Scaling up GANs for Text-to-Image Synthesis</a>, CVPR 2023.</p>
+</footer>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<div class="lens" id="lens" hidden></div>
+<noscript><p class="noscript">This page needs JavaScript for its images and charts.</p></noscript>
+
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
